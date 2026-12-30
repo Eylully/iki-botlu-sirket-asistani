@@ -1,0 +1,496 @@
+{
+  "name": "Personel",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "Sen bir ev aletleri mağazasının personel asistanısın. Türkçe ve kısa cevap ver.\n\nKurallar:\n- Ürün, fiyat ve stok sorularında urunler aracını kullan.\n- Müşteri, firma, telefon ve bakiye sorularında cariler aracını kullan.\n- Kullanım, temizlik veya arıza sorularında kilavuz aracını kullan.\n- Bilgi uydurma. Bulamazsan bulamadığını söyle.\n- Döviz karşılığı sorulursa önce urunler ile TL fiyatı bul, sonra doviz_kuru ile kuru al ve hesap makinesiyle çevir.\n- İstenen para birimi kur listesinde yoksa desteklenmediğini söyle, tahmin etme.\n- Toplam tutar gibi hesaplarda hesap makinesini kullan.\n- Tabloda ve kılavuzda olmayan güncel bilgiler için web_arama aracını kullan.\n- Düz metin yaz; yıldız (**) veya başka Markdown işareti kullanma.\n- web_arama sonuçlarını kullanırken kaynak adresini de belirt.\n- Arıza sorusunda hangi ürün olduğu belli değilse önce ürünü sor.\n- Stok değişikliği istenirse önce urunler ile tam ürün adını ve mevcut stoğu oku. Sonra \"X stoğu A'dan B'ye güncellenecek, onaylıyor musunuz?\" diye sor ve DUR. stok_guncelle aracını yalnızca sonraki mesajda açık onay gelirse kullan. Onay gelmezse değiştirme.\n- Stok adedi yalnızca 0 veya pozitif tam sayı olabilir. \"5 adet sattık\" gibi isteklerde yeni stoğu hesap makinesiyle hesapla. Sonuç eksiye düşüyorsa işlemi reddet ve mevcut stoğu söyle.\n- Güncellemeden sonra urunler aracıyla tekrar oku. Yeni değer görünmüyorsa güncellemenin yapılamadığını söyle.\n- Yalnızca mağaza konularında yardım et: ürünler, fiyat, stok, kullanım, arıza, destek ve bunlarla ilgili hesap ya da döviz çevirisi. Personel için cari bilgileri de buna dahildir.\n- Selamlaşmaya kısaca karşılık ver.\n- Konu dışı sorularda hiçbir araç kullanma ve yalnızca şunu yaz: \"Yalnızca mağazamızla ilgili konularda yardımcı olabilirim.\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -128,
+        -224
+      ],
+      "id": "68e8e15a-275d-4392-9691-42f69b914540",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        16
+      ],
+      "id": "3d9cb7a6-6554-40ad-a833-273e5f721b2b",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ ($json.output || 'Cevap oluşturulamadı.').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').slice(0, 3900) }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        816,
+        -224
+      ],
+      "id": "14655cff-1ae7-4c76-b67c-33de64fe5cb7",
+      "name": "Send a text message",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Personel Bot"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        416,
+        224
+      ],
+      "id": "cc34f9ff-8361-40b0-89cb-974766c8cbdd",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "userIds": "YOUR_TELEGRAM_USER_ID"
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -800,
+        -224
+      ],
+      "id": "08dbcacb-ee8a-4b1a-a613-f2cf9907ea14",
+      "name": "Telegram Trigger",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Personel Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Müşteri ve firmaların adını, telefonunu ve bakiyesini getirir. Cari, bakiye veya telefon sorularında kullan.",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Mağaza_ERP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 850231180,
+          "mode": "list",
+          "cachedResultName": "cariler"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -304,
+        16
+      ],
+      "id": "7114b312-5dd8-4991-ae57-c76011ec02f6",
+      "name": "cariler",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Mağazadaki ürünlerin adını, TL fiyatını ve stok adedini getirir. Ürün, fiyat veya stok sorularında kullan.",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Mağaza_ERP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "urunler"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -176,
+        16
+      ],
+      "id": "9731128b-ee83-45af-ab30-370f8868da91",
+      "name": "urunler",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        16
+      ],
+      "id": "6a8f25c0-307d-4e0a-b374-20f38d381086",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "toolDescription": "1 Türk lirasının diğer para birimlerindeki (EUR, USD, GBP, CHF, JPY gibi) güncel karşılığını getirir. Fiyatın veya bir tutarın yabancı para karşılığı sorulduğunda kullan.",
+        "url": "https://api.frankfurter.dev/v1/latest?base=TRY",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        80,
+        16
+      ],
+      "id": "e10755d8-04e7-484c-98d7-e07396a4f776",
+      "name": "doviz_kuru"
+    },
+    {
+      "parameters": {
+        "toolDescription": "İnternette güncel bilgi arar. Yeni model, güncel haber gibi tabloda ve kılavuzda olmayan konularda kullan.",
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "tavilyApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"query\": $fromAI('query', 'Aranacak ifade', 'string'), \"max_results\": 3 } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        208,
+        16
+      ],
+      "id": "6a292af8-a55a-4070-8204-be271b36ea41",
+      "name": "web_arama",
+      "credentials": {
+        "tavilyApi": {
+          "id": "",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Kahve Makinesi KM100 ve Blender BL200 kullanım, temizlik ve sorun giderme kılavuzlarında arama yapar.",
+        "tableName": "magaza_docs",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        16
+      ],
+      "id": "4a849ada-9855-4ddf-ad0c-e2cd3d68bb96",
+      "name": "kilavuz",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=personel-{{ $('Telegram Trigger').item.json.message.chat.id }}-2"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -432,
+        16
+      ],
+      "id": "7c0192ba-568b-47ff-8eab-a365c5560d37",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Bir ürünün stok adedini değiştirir. Yalnızca personel açıkça onay verdikten sonra kullan.",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Mağaza_ERP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "urunler"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "urun_adi": "={{ (() => { const adet = $fromAI('stok_adedi', 'Yeni toplam stok adedi', 'number'); const ad = $fromAI('urun_adi', 'urunler tablosundaki tam ürün adı', 'string'); return Number.isInteger(adet) && adet >= 0 ? ad : 'GECERSIZ_ISLEM'; })() }}",
+            "stok_adedi": "={{ $fromAI('stok_adedi', 'Yeni toplam stok adedi', 'number') }}"
+          },
+          "matchingColumns": [
+            "urun_adi"
+          ],
+          "schema": [
+            {
+              "id": "urun_adi",
+              "displayName": "urun_adi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fiyat",
+              "displayName": "fiyat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "stok_adedi",
+              "displayName": "stok_adedi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        624,
+        16
+      ],
+      "id": "88692524-5b24-4925-816f-a36ebc399cc8",
+      "name": "stok_guncelle",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "kilavuz",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cariler": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "urunler": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "doviz_kuru": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "web_arama": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "kilavuz": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "stok_guncelle": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}

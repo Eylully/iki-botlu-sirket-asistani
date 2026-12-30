@@ -1,0 +1,147 @@
+{
+  "name": "Kilavuz Yukleme",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -112
+      ],
+      "id": "5e8caf87-871f-4cba-acb6-0ad51dd4745b",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "921dbdfb-6518-443b-8698-eae0c1176802",
+              "name": "kilavuz",
+              "value": "Blender BL200 Kullanım Kılavuzu  İlk kullanım: Hazneyi, kapağı ve bıçağı yıkayıp kurulayın. Motor gövdesini suya batırmayın.  Kullanım: Malzemeleri küçük parçalar halinde hazneye koyun, kapağı kapatın, hazneyi gövdeye oturtun ve düğmeye basın. Hazneyi MAX çizgisinin üstünde doldurmayın. Kesintisiz en fazla 1 dakika çalıştırın.  Sorun: Blender çalışmıyor. Fişin takılı olduğunu, haznenin ve kapağın tam oturduğunu kontrol edin.  Sorun: Blender çalışırken durdu. Motor aşırı ısınmış olabilir. Fişi çekin ve en az 15 dakika soğumasını bekleyin.  Sorun: Bıçak dönmüyor veya zorlanıyor. Fişi çekin. Sıkışan parçaları çıkarın ve bir miktar sıvı ekleyin.  Sorun: Blender sızdırıyor. Fişi çekin. Contanın yerine düzgün oturduğunu ve bıçak yuvasının sıkı olduğunu kontrol edin.  Temizlik: Fişi çekin. Hazneyi ılık sabunlu suyla yıkayın. Bıçak keskindir, dikkatli olun. Gövdeyi nemli bezle silin.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -64,
+        -112
+      ],
+      "id": "8888ac89-3516-4ca6-b561-747924ed117b",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": "magaza_docs",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        160,
+        -112
+      ],
+      "id": "a1b00557-0b20-4d5e-8af6-ea2bbcc0ae91",
+      "name": "Postgres PGVector Store",
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        176,
+        128
+      ],
+      "id": "96dd5b7e-2f8b-42ac-a5df-cf7028adc8d6",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.kilavuz }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        304,
+        128
+      ],
+      "id": "6c7a903b-669b-4b2e-bf9b-cb7531bb57db",
+      "name": "Default Data Loader"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Postgres PGVector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Postgres PGVector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Postgres PGVector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
